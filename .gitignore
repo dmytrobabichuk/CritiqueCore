@@ -36,3 +36,5 @@ cypress/videos/
 
 tools/data/
 server/data/
+coverage/
+.nyc_output/
