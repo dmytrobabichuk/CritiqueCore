@@ -1,5 +1,11 @@
 # CritiqueCore
 
+## ЛР10 — деплой на Netlify
+
+Netlify збирає React командою `npm run build` і публікує папку `dist`. Запити `/api/*` виконує Netlify Function з Express. Під час деплою ініціалізується Netlify Database для акаунтів, сесій і тем. Правило `/*` у `netlify.toml` дає React Router відкрити сторінку за прямим посиланням.
+
+Для ручного деплою в окремий проєкт Netlify виконай `npx netlify-cli deploy --prod` і вибери створення нового проєкту. Потрібен акаунт Netlify з доступом до Netlify Database. Локальні команди `npm run api:dev` та `npm run test:e2e` працюють із JSON-файлом.
+
 ## ЛР9 — E2E тести
 
 Виконай `npm ci`, потім `npm run test:e2e`. Команда запускає Express і Vite, чекає на їхні HTTP-відповіді, запускає Cypress та зупиняє сервери. Для прогону потрібні вільні локальні порти 3109 і 5199.

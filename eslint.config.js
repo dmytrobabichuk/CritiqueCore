@@ -10,6 +10,7 @@ export default defineConfig([
     'node_modules',
     'coverage',
     '.nyc_output',
+    '.netlify',
     'cypress/screenshots',
     'cypress/videos',
   ]),

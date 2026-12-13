@@ -2,17 +2,13 @@ import { randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { Router } from 'express';
 import { fail, text } from './input.js';
-import { readData, updateData } from './store.js';
 
 const deriveKey = promisify(scrypt);
-const sessions = new Map();
 const sessionDuration = 8 * 60 * 60 * 1000;
-const cookieOptions = {
-  httpOnly: true,
-  sameSite: 'lax',
-  secure: process.env.COOKIE_SECURE === 'true',
-  path: '/api',
-};
+
+function cookieOptions(req) {
+  return { httpOnly: true, sameSite: 'lax', secure: req.app.locals.secureCookies, path: '/api' };
+}
 
 export const auth = Router();
 
@@ -20,12 +16,14 @@ export function publicUser(user) {
   return { id: user.id, name: user.name };
 }
 
-export function readSession(req, _res, next) {
+export async function readSession(req, _res, next) {
   req.sessionToken = req.headers.cookie?.match(/(?:^|;\s*)session=([a-f0-9]{64})(?:;|$)/)?.[1];
-  const session = sessions.get(req.sessionToken);
-  if (session?.expiresAt <= Date.now()) sessions.delete(req.sessionToken);
-  if (session?.expiresAt > Date.now()) {
-    req.user = readData().users.find((user) => user.id === session.userId);
+  if (req.sessionToken) {
+    const data = await req.app.locals.store.readData();
+    const session = data.sessions[req.sessionToken];
+    if (session?.expiresAt > Date.now()) {
+      req.user = data.users.find((user) => user.id === session.userId);
+    }
   }
   next();
 }
@@ -45,15 +43,17 @@ function credentials(body) {
   return { email, password };
 }
 
-function startSession(req, res, user, status = 200) {
+function saveSession(data, oldToken, token, userId) {
   const now = Date.now();
-  for (const [key, session] of sessions) {
-    if (session.expiresAt <= now) sessions.delete(key);
+  for (const [key, session] of Object.entries(data.sessions)) {
+    if (session.expiresAt <= now) delete data.sessions[key];
   }
-  sessions.delete(req.sessionToken);
-  const token = randomBytes(32).toString('hex');
-  sessions.set(token, { userId: user.id, expiresAt: now + sessionDuration });
-  res.cookie('session', token, { ...cookieOptions, maxAge: sessionDuration });
+  delete data.sessions[oldToken];
+  data.sessions[token] = { userId, expiresAt: now + sessionDuration };
+}
+
+function sendSession(req, res, user, token, status = 200) {
+  res.cookie('session', token, { ...cookieOptions(req), maxAge: sessionDuration });
   res.status(status).json({ user: publicUser(user) });
 }
 
@@ -62,32 +62,43 @@ auth.post('/register', async (req, res) => {
   const name = text(req.body.name, 2, 80);
   const salt = randomBytes(16).toString('hex');
   const hash = (await deriveKey(password, salt, 64)).toString('hex');
-  const user = updateData((data) => {
+  const token = randomBytes(32).toString('hex');
+  const user = await req.app.locals.store.updateData((data) => {
     if (data.users.some((item) => item.email === email)) fail(409, 'Ця пошта вже зареєстрована.');
     const account = { id: randomUUID(), name, email, salt, hash };
     data.users.push(account);
+    saveSession(data, req.sessionToken, token, account.id);
     return account;
   });
-  startSession(req, res, user, 201);
+  sendSession(req, res, user, token, 201);
 });
 
 auth.post('/login', async (req, res) => {
   const { email, password } = credentials(req.body);
-  const user = readData().users.find((item) => item.email === email);
+  const data = await req.app.locals.store.readData();
+  const user = data.users.find((item) => item.email === email);
   if (!user) fail(401, 'Неправильна пошта або пароль.');
   const key = await deriveKey(password, user.salt, 64);
   if (!timingSafeEqual(Buffer.from(user.hash, 'hex'), key)) {
     fail(401, 'Неправильна пошта або пароль.');
   }
-  startSession(req, res, user);
+  const token = randomBytes(32).toString('hex');
+  await req.app.locals.store.updateData((state) => {
+    saveSession(state, req.sessionToken, token, user.id);
+  });
+  sendSession(req, res, user, token);
 });
 
 auth.get('/me', (req, res) => {
   res.json({ user: req.user ? publicUser(req.user) : null });
 });
 
-auth.post('/logout', (req, res) => {
-  sessions.delete(req.sessionToken);
-  res.clearCookie('session', cookieOptions);
+auth.post('/logout', async (req, res) => {
+  if (req.sessionToken) {
+    await req.app.locals.store.updateData((data) => {
+      delete data.sessions[req.sessionToken];
+    });
+  }
+  res.clearCookie('session', cookieOptions(req));
   res.json({ ok: true });
 });

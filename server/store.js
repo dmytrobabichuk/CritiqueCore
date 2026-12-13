@@ -4,9 +4,10 @@ import { fileURLToPath } from 'node:url';
 
 const defaultFile = fileURLToPath(new URL('./data/db.json', import.meta.url));
 const file = process.env.DATA_FILE ? resolve(process.env.DATA_FILE) : defaultFile;
-let data = { users: [], topics: [] };
+let data = { users: [], topics: [], sessions: {} };
 try {
   data = JSON.parse(readFileSync(file, 'utf8'));
+  data.sessions ??= {};
 } catch (error) {
   if (error.code !== 'ENOENT') throw error;
 }

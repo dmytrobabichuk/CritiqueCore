@@ -9,3 +9,4 @@ design/**/*.png
 server/data/
 coverage/
 .nyc_output/
+.netlify/

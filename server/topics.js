@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { publicUser, requireUser } from './auth.js';
 import { fail, text } from './input.js';
-import { readData, updateData } from './store.js';
 
 export const topics = Router();
 
@@ -12,23 +11,25 @@ function findTopic(data, id) {
   return topic;
 }
 
-topics.get('/', (req, res) => {
+topics.get('/', async (req, res) => {
   const query = String(req.query.q || '')
     .trim()
     .toLowerCase();
   const { type } = req.query;
-  const result = readData().topics.filter((topic) => {
+  const data = await req.app.locals.store.readData();
+  const result = data.topics.filter((topic) => {
     const content = `${topic.title} ${topic.body}`.toLowerCase();
     return (!type || topic.type === type) && content.includes(query);
   });
   res.json(result);
 });
 
-topics.get('/:id', (req, res) => {
-  res.json(findTopic(readData(), req.params.id));
+topics.get('/:id', async (req, res) => {
+  const data = await req.app.locals.store.readData();
+  res.json(findTopic(data, req.params.id));
 });
 
-topics.post('/', requireUser, (req, res) => {
+topics.post('/', requireUser, async (req, res) => {
   const { title, body, type, code = '', tags = [] } = req.body;
   if (!['question', 'review'].includes(type)) fail(400, 'Обери тип теми.');
   if (typeof code !== 'string' || code.length > 20000) fail(400, 'Завеликий або некоректний код.');
@@ -46,18 +47,18 @@ topics.post('/', requireUser, (req, res) => {
     comments: [],
     resolved: false,
   };
-  updateData((data) => data.topics.unshift(topic));
+  await req.app.locals.store.updateData((data) => data.topics.unshift(topic));
   res.status(201).json(topic);
 });
 
-topics.post('/:id/comments', requireUser, (req, res) => {
+topics.post('/:id/comments', requireUser, async (req, res) => {
   const comment = {
     id: randomUUID(),
     body: text(req.body.body, 1, 5000),
     author: publicUser(req.user),
     createdAt: new Date().toISOString(),
   };
-  const topic = updateData((data) => {
+  const topic = await req.app.locals.store.updateData((data) => {
     const item = findTopic(data, req.params.id);
     item.comments.push(comment);
     return item;
@@ -65,8 +66,8 @@ topics.post('/:id/comments', requireUser, (req, res) => {
   res.status(201).json(topic);
 });
 
-topics.post('/:id/resolve', requireUser, (req, res) => {
-  const topic = updateData((data) => {
+topics.post('/:id/resolve', requireUser, async (req, res) => {
+  const topic = await req.app.locals.store.updateData((data) => {
     const item = findTopic(data, req.params.id);
     if (item.author.id !== req.user.id) fail(403, 'Лише автор може закрити тему.');
     item.resolved = true;

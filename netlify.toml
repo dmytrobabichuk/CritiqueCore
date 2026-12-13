@@ -1,0 +1,23 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  CYPRESS_INSTALL_BINARY = "0"
+  HUSKY = "0"
+
+[functions]
+  node_bundler = "esbuild"
+  external_node_modules = ["express", "@netlify/database"]
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
