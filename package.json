@@ -14,8 +14,9 @@
     "pretest:unit": "node -e \"require('node:fs').rmSync('.nyc_output/out.json', { force: true })\"",
     "test:unit": "cypress run --component --browser electron",
     "test:e2e:run": "cypress run --e2e --browser electron",
-    "test:e2e": "start-server-and-test dev:test http://127.0.0.1:5173 test:e2e:run",
-    "dev:test": "vite --host 127.0.0.1 --port 5173 --strictPort",
+    "test:e2e": "node tools/run-e2e.js",
+    "test:e2e:stack": "start-server-and-test api:dev http-get://127.0.0.1:3109/api/auth/me dev:test http-get://127.0.0.1:5199 test:e2e:run",
+    "dev:test": "vite --host 127.0.0.1 --port 5199 --strictPort",
     "check": "npm run lint && npm run format:check && npm run build",
     "api:dev": "node server/index.js",
     "coverage": "nyc report --reporter=text-summary"
