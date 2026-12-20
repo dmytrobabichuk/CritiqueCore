@@ -1,0 +1,10 @@
+{
+  "all": true,
+  "include": ["src/**/*.jsx"],
+  "exclude": ["src/main.jsx"],
+  "extension": [".jsx"],
+  "reporter": ["text", "html", "json-summary"],
+  "check-coverage": true,
+  "per-file": true,
+  "lines": 75
+}

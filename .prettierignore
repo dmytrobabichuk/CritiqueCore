@@ -7,3 +7,5 @@ docs/**/*.docx
 design/**/*.png
 .husky/_
 server/data/
+coverage/
+.nyc_output/

@@ -5,7 +5,14 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import { defineConfig, globalIgnores } from 'eslint/config';
 
 export default defineConfig([
-  globalIgnores(['dist', 'node_modules', 'cypress/screenshots', 'cypress/videos']),
+  globalIgnores([
+    'dist',
+    'node_modules',
+    'coverage',
+    '.nyc_output',
+    'cypress/screenshots',
+    'cypress/videos',
+  ]),
   {
     files: ['**/*.{js,jsx}'],
     extends: [js.configs.recommended],
