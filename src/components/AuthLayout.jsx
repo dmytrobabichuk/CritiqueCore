@@ -17,17 +17,6 @@ export default function AuthLayout({ children }) {
             <br />з обговорення.
           </h2>
           <p>Збирай запитання, знаходь рішення та отримуй зрозумілий відгук до кожного рядка.</p>
-          <div className={styles.example}>
-            <small>ThemeProvider.jsx Вирішено</small>
-            <pre>{'useEffect(() => {\n  setTheme(readSavedTheme());\n}, []);'}</pre>
-            <hr />
-            <strong>Богдан · Ментор</strong>
-            <p>
-              Тепер початковий рендер узгоджений.
-              <br />
-              Дякую за короткий приклад!
-            </p>
-          </div>
         </div>
         <small className={styles.footer}>Для студентів, менторів і викладачів.</small>
       </section>

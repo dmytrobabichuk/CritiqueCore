@@ -1,7 +1,8 @@
 import { Link, NavLink } from 'react-router';
+import useAuth from '../hooks/useAuth';
 import styles from './AppShell.module.css';
-
 export default function AppShell({ children, breadcrumb }) {
+  const auth = useAuth();
   return (
     <div className={styles.shell}>
       <header className={styles.header}>
@@ -9,50 +10,44 @@ export default function AppShell({ children, breadcrumb }) {
           <span aria-hidden="true">{'</>'}</span>CritiqueCore
         </Link>
         <p className={styles.breadcrumb}>Спільнота / {breadcrumb}</p>
-        <label className={styles.search}>
-          <span className={styles.srOnly}>Пошук у спільноті</span>
-          <input type="search" placeholder="Пошук тем, коду або запитань" />
-        </label>
-        <button type="button" className={styles.notifications}>
-          Сповіщення · 2
-        </button>
-        <Link to="/login" className={styles.loginLink}>
-          Вхід
-        </Link>
+        {auth.user ? (
+          <>
+            <span>{auth.user.name}</span>
+            <button
+              type="button"
+              onClick={() => auth.logout().catch(() => {})}
+              disabled={auth.pending}
+            >
+              Вийти
+            </button>
+          </>
+        ) : (
+          <Link to="/login" className={styles.loginLink}>
+            Вхід
+          </Link>
+        )}
+        {auth.error && <span role="alert">{auth.error}</span>}
       </header>
       <aside className={styles.sidebar}>
         <p className={styles.sectionLabel}>СПІЛЬНОТА</p>
         <nav className={styles.navigation} aria-label="Розділи спільноти">
           <NavLink to="/" end className={({ isActive }) => (isActive ? styles.active : undefined)}>
-            01 Усі обговорення
+            Обговорення
           </NavLink>
           <NavLink
             to="/review"
             className={({ isActive }) => (isActive ? styles.active : undefined)}
           >
-            02 Code Review
+            Code Review
           </NavLink>
-          <button type="button">03 Збережене</button>
-          <button type="button">04 Оголошення</button>
+          <NavLink to="/create">Створити тему</NavLink>
         </nav>
-        <p className={styles.sectionLabel}>КАТЕГОРІЇ</p>
-        <ul className={styles.categories}>
-          <li>Frontend і React</li>
-          <li>Backend і API</li>
-          <li>Архітектура</li>
-          <li>Навчальні роботи</li>
-        </ul>
         <div className={styles.sidebarBottom}>
           <div className={styles.community}>
             <strong>Спільнота УжНУ</strong>
             <p>Код, який стає кращим через обговорення.</p>
           </div>
-          <div className={styles.profile}>
-            <span className={styles.avatar}>ДБ</span>
-            <div>
-              Дмитро Бабічук<small>Студент · ІПЗ</small>
-            </div>
-          </div>
+          <p>{auth.user?.name || 'Гість'}</p>
         </div>
       </aside>
       <main className={styles.main}>{children}</main>
